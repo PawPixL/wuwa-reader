@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The browser itself blocks this page from sending anything anywhere except its own files: your screenshots cannot leave this device. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>PawPixl WuWa Reader</title>
+<meta name="description" content="Turn your own Wuthering Waves screenshots into a roster file for pawpixl.com. Everything is read on your device.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+<header class="top"><b class="logo">PAWPIXL</b><span>WuWa Reader</span><span class="beta">Beta</span></header>
+<main id="app">
+  <section class="panel">
+    <h1>Turn your screenshots into a roster file</h1>
+    <p class="lead">Take screenshots of one Resonator in the game, add them here, check what was read, and save. Then import the file in My Roster on pawpixl.com.</p>
+    <ul class="safe">
+      <li>Your pictures are read on this device. Nothing is uploaded.</li>
+      <li>It never touches the game and never asks for your Kuro account.</li>
+      <li>Fan-made. Not affiliated with Kuro Games.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2><span class="n">1</span>Add one Resonator’s screenshots</h2>
+    <p class="muted">Any size, any order, cropped or not. English game text only for now.</p>
+    <details class="how"><summary>Which screenshots do I take?</summary><ol>
+      <li>In the game, open the <b>Resonator</b> menu and pick one Resonator.</li>
+      <li><b>Overview</b> tab: take a screenshot. Then open the full stat list (the arrow next to the stats) and screenshot it. Scroll down and screenshot the rest.</li>
+      <li><b>Weapon</b> tab: one screenshot.</li>
+      <li><b>Echo</b> tab: one screenshot with the totals box showing (top left).</li>
+      <li><b>Forte</b> tab: one screenshot showing all five skill levels.</li>
+      <li><b>Resonance Chain</b> tab: one screenshot.</li>
+      <li>Take them all in one go, before you change any gear. Pictures from different days will not add up.</li>
+    </ol><p class="muted">On PC press Print Screen or use the game's photo key. On a phone use your normal screenshot buttons.</p></details>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose screenshots"><b>Choose screenshots</b><span>or drop them here</span></div>
+    <input type="file" id="files" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    <div id="thumbs" class="thumbs"></div>
+    <div class="row"><button class="btn go" id="read" disabled>Read these screenshots</button><button class="btn" id="clear" hidden>Start over</button><span id="status" role="status" aria-live="polite" class="muted"></span></div>
+  </section>
+  <section class="panel" id="review" hidden></section>
+  <section class="panel" id="filebox" hidden></section>
+  <section class="panel done" id="done" hidden tabindex="-1"></section>
+</main>
+<footer class="foot">PawPixl WuWa Reader · reads text with Tesseract (Apache-2.0, see vendor/ocr) · <span id="ver"></span></footer>
+<script src="db.js"></script>
+<script src="wuwa-roster-core.js"></script>
+<script src="wuwa-scan.js"></script>
+<script src="reader.js"></script>
+</body>
+</html>

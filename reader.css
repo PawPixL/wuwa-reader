@@ -1,0 +1,22 @@
+:root{color-scheme:dark;--bg:#070b16;--card:#0f1628;--ln:#26314d;--tx:#eef1fa;--mut:#9aa6c6;--a:#19c4b0;--g:#d8b56a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#12264a 0,transparent 60%),var(--bg);color:var(--tx);font:15px/1.5 system-ui,Segoe UI,Roboto,Arial,sans-serif}
+.top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--ln)}.logo{background:linear-gradient(90deg,#19c4b0,#7fe9d8);color:#04131c;padding:4px 12px;border-radius:999px;letter-spacing:.14em;font-size:13px}.beta{border:1px solid var(--g);color:var(--g);border-radius:999px;padding:1px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+main{max-width:860px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px}.panel{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:18px}
+h1{margin:0 0 6px;font-size:24px}h2{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:10px}h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--a);color:#04131c;font-size:14px}
+.lead{margin:0 0 10px}.muted{color:var(--mut)}.safe{margin:0;padding-left:18px;color:var(--mut);font-size:14px}
+.drop{border:2px dashed var(--ln);border-radius:14px;padding:26px;display:grid;place-items:center;gap:2px;cursor:pointer;margin:10px 0}.drop:hover,.drop.on,.drop:focus-visible{border-color:var(--a);outline:0}.drop span{color:var(--mut);font-size:13px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.thumbs figure{margin:0;width:118px;font-size:11.5px;color:var(--mut)}.thumbs img{width:118px;height:66px;object-fit:cover;border-radius:8px;border:1px solid var(--ln);display:block}.thumbs figcaption b{color:var(--tx);display:block}.thumbs figure.bad img{border-color:#ff8f8f}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.btn{appearance:none;border:1px solid var(--ln);background:#152038;color:var(--tx);border-radius:12px;padding:10px 16px;font:600 14px/1 inherit;cursor:pointer}.btn:hover{border-color:var(--a)}.btn.go{background:var(--a);border-color:var(--a);color:#04131c}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:10px 0}label{display:grid;gap:4px;font-size:12.5px;color:var(--mut)}select,input[type=number]{width:100%;background:#0a1020;color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font:inherit}
+label.ask select,label.ask input{border-color:var(--g);box-shadow:0 0 0 2px rgba(216,181,106,.18)}label.ask>span::after{content:" · please check";color:var(--g)}
+h3{margin:14px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--g)}.notes{margin:8px 0;padding:10px 12px;border:1px solid var(--g);border-radius:12px;color:var(--g);font-size:13.5px}.notes p{margin:2px 0}
+.list{display:grid;gap:6px;margin:10px 0}.list div{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--ln);border-radius:12px;padding:8px 12px}.list small{color:var(--mut)}
+.foot{text-align:center;color:var(--mut);font-size:12px;padding:0 16px 24px}.okmsg{color:#7fe0a8}
+
+.how{margin:10px 0;border:1px solid var(--ln,#2a3350);border-radius:12px;padding:10px 14px}.how summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.how ol{margin:10px 0 6px;padding-left:20px;line-height:1.55}.how li{margin:4px 0}
+.warn{border:1px solid #c9a544;background:rgba(201,165,68,.12);border-radius:12px;padding:10px 14px;margin:10px 0}.warn p{margin:4px 0}
+.done{border-color:#3fae6a}.done h2{color:#6fe0a0}.done ol{padding-left:20px;line-height:1.6}.done .btn{margin-top:8px}
+.thumbs figure.dup{outline:2px solid #c9a544}
+button,select,input,summary{touch-action:manipulation}select,input[type=number]{min-height:44px;font-size:16px}.btn{min-height:44px}
+@media(max-width:560px){.grid{grid-template-columns:1fr!important}.row{flex-wrap:wrap}.btn{width:100%}}
+:focus-visible{outline:3px solid #8fb7ff;outline-offset:2px}
