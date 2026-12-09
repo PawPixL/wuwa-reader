@@ -20,3 +20,6 @@ h3{margin:14px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.1em
 button,select,input,summary{touch-action:manipulation}select,input[type=number]{min-height:44px;font-size:16px}.btn{min-height:44px}
 @media(max-width:560px){.grid{grid-template-columns:1fr!important}.row{flex-wrap:wrap}.btn{width:100%}}
 :focus-visible{outline:3px solid #8fb7ff;outline-offset:2px}
+
+/* Task 17: per-picture findings and actions */
+.thumbs figure{width:150px}.thumbs img{width:150px;height:84px}.thumbs figure.warn img{border-color:var(--g)}.thumbs .iss{margin:4px 0 0;padding-left:14px;color:var(--g);font-size:11.5px;line-height:1.35}.thumbs .iss li{margin:2px 0}.thumbs .tact{display:flex;gap:6px;margin-top:6px}.btn.sm{padding:6px 10px;font-size:12.5px;min-height:44px;flex:1}.thumbs label.as select{min-height:44px;font-size:13px;padding:6px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.nonode{color:var(--g);font-style:normal}#nodesum{margin:2px 0 8px}

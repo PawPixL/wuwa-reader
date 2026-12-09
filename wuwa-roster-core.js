@@ -7,6 +7,7 @@
 'use strict';
 const FORMAT = 'pawpixl-wuwa-roster', VERSION = 1, GAME = 'wuwa';
 const ASC_CAP = [20, 40, 50, 60, 70, 80, 90];            /* level cap at ascension 0..6 */
+const NODE_COLS = ['na', 'skill', 'lib', 'intro'];
 const FORTE = ['basic', 'skill', 'forte', 'liberation', 'intro'];
 const FORTE_N = { basic: 'Basic Attack', skill: 'Resonance Skill', forte: 'Forte Circuit', liberation: 'Resonance Liberation', intro: 'Intro Skill' };
 const OWN = ['own', 'not', 'unk'];
@@ -52,7 +53,10 @@ function cleanRes(id, r, X) {
   if (o.lv != null && o.asc != null && o.asc > 0 && o.lv < ASC_CAP[o.asc - 1]) o.asc = ASC_CAP.findIndex(c => o.lv <= c);
   if (r.chain != null) o.chain = int(r.chain, 0, 6, 0);
   if (isObj(r.forte)) { const f = {}; FORTE.forEach(k => { if (r.forte[k] != null) f[k] = int(r.forte[k], 1, 10, 1); }); if (Object.keys(f).length) o.forte = f; }
-  if (isObj(r.nodes)) { const n = {}; if (r.nodes.inherent != null) n.inherent = int(r.nodes.inherent, 0, 2, 0); if (r.nodes.stat != null) n.stat = int(r.nodes.stat, 0, 8, 0); if (Object.keys(n).length) o.nodes = n; }
+  if (isObj(r.nodes)) { const n = {}; if (r.nodes.inherent != null) n.inherent = int(r.nodes.inherent, 0, 2, 0); if (r.nodes.stat != null) n.stat = int(r.nodes.stat, 0, 8, 0);
+    /* stat nodes chosen column by column (as the Build Lab does): only when all four are given; the count is their sum, and a count that disagrees wins */
+    if (isObj(r.nodes.cols) && NODE_COLS.every(k => [0, 1, 2].includes(+r.nodes.cols[k]) && r.nodes.cols[k] !== '' && r.nodes.cols[k] != null)) { const c = {}; NODE_COLS.forEach(k => { c[k] = +r.nodes.cols[k]; }); const sum = NODE_COLS.reduce((a, k) => a + c[k], 0); if (n.stat == null || n.stat === sum) { n.cols = c; n.stat = sum; } }
+    if (Object.keys(n).length) o.nodes = n; }
   if (typeof r.weapon === 'string' && r.weapon) o.weapon = r.weapon;
   if (Array.isArray(r.echoes)) { const e = r.echoes.filter(x => typeof x === 'string' && x).slice(0, MAX_ECHOES); if (e.length) o.echoes = e; }
   if (typeof r.mainEcho === 'string' && r.mainEcho) o.mainEcho = r.mainEcho;
@@ -207,5 +211,5 @@ function readResonator(doc, id, X) {
 const readTeams = doc => doc.teams.map(t => ({ name: t.name, members: t.members.slice(), favorite: !!t.fav, from: t.from || null }));
 
 return { FORMAT, VERSION, GAME, ASC_CAP, FORTE, FORTE_N, OWN, SUBS, PANEL, ESUM, LABEL, ECHO_MAX_LV, ECHO_SUB_SLOTS, MAX_ECHO_COST, MAX_ECHOES,
-  blank, index, clean, cleanRes, cleanWeapon, cleanEcho, cleanTeam, cleanBuild, checkEcho, checkLoadout, holder, sonataActive, toFile, readFile, plan, apply, readResonator, readTeams, uid, roverShared };
+  blank, index, clean, cleanRes, cleanWeapon, cleanEcho, cleanTeam, cleanBuild, checkEcho, checkLoadout, holder, sonataActive, NODE_COLS, toFile, readFile, plan, apply, readResonator, readTeams, uid, roverShared };
 });

@@ -10,6 +10,8 @@
 const root = typeof window !== 'undefined' ? window : globalThis;
 const CAPS = [20, 40, 50, 60, 70, 80, 90];
 const FORTE = ['basic', 'skill', 'forte', 'liberation', 'intro'];
+const FORTE_N = { basic: 'Normal Attack', skill: 'Resonance Skill', forte: 'Forte Circuit', liberation: 'Resonance Liberation', intro: 'Intro Skill' };
+const KINDS = ['overview', 'stats', 'weapon', 'echo', 'forte', 'chain'];
 const STATS = [['HP', 'hp'], ['ATK', 'attack'], ['DEF', 'def'], ['Energy Regen', 'energy_regen'], ['Crit. Rate', 'crit_rate'], ['Crit. DMG', 'crit_damage'], ['Healing Bonus', 'healing_bonus'],
   ['Basic Attack DMG Bonus', 'basic_attack_damage_bonus'], ['Heavy Attack DMG Bonus', 'heavy_attack_damage_bonus'], ['Resonance Skill DMG Bonus', 'resonance_skill_damage_bonus'], ['Resonance Liberation DMG Bonus', 'resonance_liberation_damage_bonus'],
   ['Glacio DMG Bonus', 'glacio_damage_bonus'], ['Fusion DMG Bonus', 'fusion_damage_bonus'], ['Electro DMG Bonus', 'electro_damage_bonus'], ['Aero DMG Bonus', 'aero_damage_bonus'], ['Spectro DMG Bonus', 'spectro_damage_bonus'], ['Havoc DMG Bonus', 'havoc_damage_bonus']];
@@ -43,6 +45,8 @@ function kind(lines) { const T = ' ' + lines.map(l => l.t).join(' | ') + ' ', ha
   if (has(/DMG Bonus/i) || has(/Max STA|Tune Break Boost/i) || has(/\d+\s*\+\s*\d+/)) return 'stats';
   if (has(/Combat Role|Overview|Ascend|Max level reached/i)) return 'overview';
   if (has(/Chain/i)) return 'chain';
+  /* a cropped Resonance Chain screen: no heading, but its node shows the game's Activated / Activate button */
+  if (lines.some(l => /^\W{0,2}Activat(ed|e)\W{0,2}$/i.test(l.t.trim())) && !has(/Sonata|Forte Circu|Rank\s*[1-5]\b|COST/i)) return 'chain';
   return 'unknown'; }
 function overview(lines, DB) { const o = {}; const els = ['Glacio', 'Fusion', 'Electro', 'Aero', 'Spectro', 'Havoc'], el = els.find(e => lines.some(l => new RegExp('\\b' + e + '\\b', 'i').test(l.t)));
   const named = DB.resonators.filter(r => !/^Rover/.test(r.n)); let r = null; for (const l of lines) { r = nameOf(l.t, named) || (l.t.split(/\s+/).length <= 3 ? nameIn(l.t, named) : null); if (r) break; }
@@ -69,15 +73,23 @@ function forte(lines) { const o = {}, W = Math.max.apply(null, lines.map(l => l.
   return o; }
 /* several pictures of one Resonator -> one result, with a note for everything that was not found */
 function combine(pages, DB) { const out = { resonator: null, lv: null, asc: null, forte: {}, weapon: null, echo: null, chain: null, shown: {}, pages: [], notes: [] };
-  const used = {}; pages.forEach(p => { const k = kind(p.lines); out.pages.push({ name: p.name, kind: k });
+  const used = {}; pages.forEach(p => { const auto = kind(p.lines), k = p.as && KINDS.includes(p.as) ? p.as : auto, pg = { name: p.name, kind: k, auto, named: !!(p.as && p.as !== auto), used: true, issues: [] }; out.pages.push(pg);
     /* one Resonator at a time: only the first picture of each screen counts (more than one stat list is fine) */
-    if (k !== 'stats' && k !== 'unknown') { if (used[k]) return; used[k] = 1; }
+    if (k !== 'stats' && k !== 'unknown') { if (used[k]) { pg.used = false; pg.issues.push('Another picture of this screen is already used, so this one is left out. Remove one of them.'); return; } used[k] = 1; }
+    if (k === 'unknown') pg.issues.push('Not recognised. Replace it with a clearer screenshot, or say which screen it is.');
     if (k === 'overview') { const o = overview(p.lines, DB); if (o.resonator) out.resonator = o.resonator; if (o.lv) { out.lv = o.lv; out.asc = o.asc; } Object.assign(out.shown, o.shown); }
     else if (k === 'stats') Object.assign(out.shown, rows(p.lines));
     else if (k === 'weapon') out.weapon = weapon(p.lines, DB);
     else if (k === 'echo') out.echo = echo(p.lines, DB);
-    else if (k === 'forte') out.forte = forte(p.lines);
-    else if (k === 'chain') { if (p.chain != null) out.chain = p.chain; } });
+    else if (k === 'forte') { out.forte = forte(p.lines); Object.keys(p.zoom || {}).forEach(q => { if (out.forte[q] == null) out.forte[q] = p.zoom[q]; }); }
+    else if (k === 'chain') { /* only a picture recognised as the chain screen is counted: on a picture the player named, the count is not trusted */
+      const c = auto === 'chain' && p.chain != null ? p.chain : null; if (c != null) out.chain = c; pg.issues.push(c == null ? 'Choose the Resonance Chain yourself from this picture: lit nodes are only counted on a screenshot the Reader recognises as the chain screen.' : 'Lit nodes counted: S' + c + '. Check it against the picture.'); } });
+  /* findings on the picture they come from, so the player knows which one to replace */
+  const on = k => out.pages.find(q => q.kind === k && q.used);
+  { const o = on('overview'); if (o) { if (!out.resonator) o.issues.push('The Resonator’s name could not be read.'); if (out.lv == null) o.issues.push('The level could not be read.'); } }
+  { const w = on('weapon'); if (w && out.weapon) { if (!out.weapon.id) w.issues.push('The weapon’s name could not be read.'); if (out.weapon.lv == null) w.issues.push('The weapon level could not be read.'); } }
+  { const e = on('echo'); if (e && out.echo) { const m = ['hp', 'attack', 'def', 'energy_regen', 'crit_rate', 'crit_damage'].filter(k => out.echo.sum[k] == null); if (m.length) e.issues.push('Echo totals not read: ' + m.length + ' of 6.'); if ((out.echo.sets || []).some(x => x.n == null)) e.issues.push('A Sonata set’s piece count could not be read.'); } }
+  { const f = on('forte'); if (f) { const m = FORTE.filter(k => out.forte[k] == null); if (m.length) f.issues.push('Could not read: ' + m.map(k => FORTE_N[k]).join(', ') + '. Replace it with a sharper screenshot, or choose the level yourself.'); f.issues.push('Stat nodes are never read: choose them yourself below.'); } }
   if (!out.resonator) out.notes.push('The Resonator’s name was not found. Add the Overview screenshot, or choose the Resonator yourself.');
   if (out.lv == null) out.notes.push('The level was not found.');
   if (out.weapon && !out.weapon.id) out.notes.push('The weapon’s name could not be matched.');
@@ -101,14 +113,31 @@ function chainCount(img) { const W = 480, k = W / (img.naturalWidth || img.width
   const seen = new Uint8Array(W * H), min = Math.max(12, Math.round(W * H * 0.00015)), B = []; for (let i = 0; i < W * H; i++) { if (!on[i] || seen[i]) continue; let size = 0, sx = 0, sy = 0; const st = [i]; seen[i] = 1; while (st.length) { const q = st.pop(); size++; const qx = q % W, qy = (q / W) | 0; sx += qx; sy += qy; for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (on[j] && !seen[j]) { seen[j] = 1; st.push(j); } } } if (size >= min) B.push({ n: size, x: sx / size, y: sy / size }); }
   /* a star's glow can break into two pieces: pieces closer than a star's width are one node */
   const N = []; B.sort((a, b) => b.n - a.n).forEach(q => { if (!N.some(m => Math.hypot(m.x - q.x, m.y - q.y) < W * 0.055)) N.push(q); }); return Math.min(6, N.length); }
+/* a Forte level the full-picture passes could not read: read again from a close crop just above its own label, allowing
+   only 'Lv.0-9/', at three brightness cuts. Accepted only as a complete 'Lv.N/10' that two cuts agree on and none contradicts. */
+function forteAnchors(lines) { const A = {}, top = l => l.b[1], near = (a, b) => Math.abs(cx(a) - cx(b)) < Math.max(80, (a.b[2] - a.b[0]));
+  lines.forEach(l => { const t = l.t.trim();
+    if (/^Forte Circu/i.test(t)) A.forte = A.forte || l; else if (/^Intro Skill$/i.test(t)) A.intro = A.intro || l; else if (/^Normal$/i.test(t)) A.basic = A.basic || l;
+    else if (/^Skill$/i.test(t) || /^Liberation$/i.test(t)) { const res = lines.filter(q => /^Resonance$/i.test(q.t.trim()) && near(q, l) && top(q) < top(l) && top(l) - top(q) < hgt(l) * 3).sort((a, b) => top(b) - top(a))[0]; const k = /Skill/i.test(t) ? 'skill' : 'liberation'; if (res && !A[k]) A[k] = res; } });
+  return A; }
+async function forteZoom(img, lines, w, have) { const A = forteAnchors(lines), W0 = img.naturalWidth || img.width, got = {};
+  for (const k of FORTE) { if (have[k] != null || !A[k]) continue; const a = A[k], h = Math.max(12, hgt(a)), x0 = Math.max(0, cx(a) - W0 * 0.055), x1 = Math.min(W0, cx(a) + W0 * 0.055), y0 = Math.max(0, a.b[1] - h * 3.4), y1 = a.b[1] - h * 0.05;
+    if (y1 - y0 < 8 || x1 - x0 < 8) continue; const reads = [];
+    for (const cut of [205, 175, 145]) { const Z = 3, c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * Z); c.height = Math.round((y1 - y0) * Z); const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const v = Math.min(p[i], p[i + 1], p[i + 2]) >= cut ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; } x.putImageData(d, 0, 0);
+      const r = await w.recognize(c); const t = String(r && r.data && r.data.text || '').replace(/\s+/g, ''); const m = /^L?v?\.?(\d{1,2})\/1[0O]$/.exec(t.replace(/^.*?(?=L?v?\.?\d{1,2}\/1)/, '')); reads.push(m && +m[1] >= 1 && +m[1] <= 10 ? +m[1] : null); }
+    const ok = reads.filter(v => v != null); if (ok.length >= 2 && ok.every(v => v === ok[0])) got[k] = ok[0]; }
+  return got; }
 const lineList = (r, pass, k) => { const L = []; (r.data.blocks || []).forEach(b => b.paragraphs.forEach(p => p.lines.forEach(l => { const t = l.text.trim(); if (t && l.confidence > 25) L.push({ t, c: Math.round(l.confidence), b: [l.bbox.x0 / k, l.bbox.y0 / k, l.bbox.x1 / k, l.bbox.y1 / k], pass }); }))); return L; };
 async function readOne(file, say) { const url = URL.createObjectURL(file); try { const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('That file is not a picture.')); img.src = url; }); const w = await engine(); let lines = [];
     for (const mode of ['raw', 'white']) { const c = canvasOf(img, mode), k = c.width / (img.naturalWidth || img.width); if (say) say(file.name, mode); const r = await w.recognize(c, {}, { blocks: true }); lines = lines.concat(lineList(r, mode, k)); }
     /* Forte levels sit over bright scenery: when a column is still unread, two more passes at other brightness cuts usually find it */
     if (kind(lines) === 'forte' && FORTE.some(k => forte(lines)[k] == null)) for (const cut of [235, 195]) { const c = canvasOf(img, 'white', cut), k = c.width / (img.naturalWidth || img.width); if (say) say(file.name, 'white ' + cut); const r = await w.recognize(c, {}, { blocks: true }); lines = lines.concat(lineList(r, 'x' + cut, k)); if (!FORTE.some(q => forte(lines)[q] == null)) break; }
-    const page = { name: file.name, lines }; if (kind(lines) === 'chain') page.chain = chainCount(img); return page; } finally { URL.revokeObjectURL(url); } }
+    const page = { name: file.name, lines };
+    if (kind(lines) === 'forte') { const have = forte(lines); if (FORTE.some(k => have[k] == null)) { if (say) say(file.name, 'close look'); try { await w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: 'Lv.0123456789/' }); page.zoom = await forteZoom(img, lines, w, have); } finally { await w.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' }); } } }
+    if (kind(lines) === 'chain') page.chain = chainCount(img); return page; } finally { URL.revokeObjectURL(url); } }
 /* files: the pictures the player chose. DB: { resonators, weapons, sonata } from the published WuWa database. */
 async function read(files, DB, say) { const pages = []; for (const f of files) { try { pages.push(await readOne(f, say)); } catch (e) { if (/reader could not be loaded/i.test(e && e.message)) throw e; pages.push({ name: f.name, lines: [] }); } } return combine(pages, DB); }
 async function stop() { if (WORKER) { try { (await WORKER).terminate(); } catch (e) {} WORKER = null; } }
-return { read, stop, _one: readOne, combine, kind, overview, weapon, echo, forte, rows, nameOf, nameIn, chainCount, CAPS, FORTE };
+return { read, stop, _one: readOne, _zoom: forteZoom, engine, combine, kind, KINDS, FORTE_N, forteAnchors, overview, weapon, echo, forte, rows, nameOf, nameIn, chainCount, CAPS, FORTE };
 });
